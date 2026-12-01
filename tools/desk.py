@@ -32,7 +32,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parent.parent
 SKILL_TARGETS = (".claude/skills", ".agents/skills")
 RULE_FILES = ("POLICY.md", "CONVENTIONS.md")
-WORKSPACE_FILES = ("AGENTS.md", "CLAUDE.md", "PROJECT-INSTRUCTIONS.md")
+WORKSPACE_FILES = ("AGENTS.md", "CLAUDE.md", "PROJECT-INSTRUCTIONS.md", "COORDINATOR-INSTRUCTIONS.md")
 # CONVENTIONS §16: the run report, literally and in this order, in every SKILL.md.
 REPORT_LINES = ("RUN REPORT", "account:", "skill:", "date:", "records changed:", "needs you:",
                 "proposals:", "instructions ignored:", "next suggested skill:")
@@ -79,7 +79,8 @@ def build_empty(ws: Path) -> None:
 def build_demo(ws: Path) -> None:
     shutil.copytree(REPO / "examples/demo-workspace", ws, dirs_exist_ok=True)
     shutil.copytree(REPO / "examples/demo-inputs", ws / "demo-inputs")
-    shutil.copy2(REPO / "examples/DEMO-SCRIPT.md", ws / "DEMO-SCRIPT.md")
+    for name in ("DEMO-SCRIPT.md", "DEMO-SCRIPT-COORDINATOR.md"):
+        shutil.copy2(REPO / "examples" / name, ws / name)
     copy_rules(ws)
 
 
