@@ -56,6 +56,9 @@ ENUMS = {
              "priorities", "vp-change", "other"},
 }
 
+LOCK_KEYS = ("state", "skill", "thread", "started")
+LOCK_STALE_HOURS = 2
+
 HEADING_RE = re.compile(r"^### ((?:AVP|DL|RM|[SGQADPN])-[A-Za-z0-9-]+) · (.+)$")
 KEY_RE = re.compile(r"^- ([a-z_]+): (.*)$")
 LOG_RE = re.compile(r"^- (\d{4}-\d{2}-\d{2}) · ")
@@ -212,7 +215,43 @@ def check_records(records, ids, today: dt.date, rep: Report) -> list[str]:
     return expired
 
 
-def lint_account(folder: Path, today: dt.date, rep: Report) -> None:
+def lint_lock(path: Path, now: dt.datetime | None, today: dt.date, rep: Report, label: str) -> None:
+    """CONVENTIONS §15: four lines, state held|free. A held lock is a note, not an error."""
+    if not path.exists():
+        return
+    keys: dict[str, str] = {}
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if ":" in line:
+            key, _, value = line.partition(":")
+            keys[key.strip()] = value.strip()
+    for key in LOCK_KEYS:
+        if not keys.get(key):
+            rep.err(str(path), f"lock file lacks '{key}'")
+    state = keys.get("state", "")
+    if state and state not in {"held", "free"}:
+        rep.err(str(path), f"lock state '{state}' not in ['free', 'held']")
+    started = keys.get("started", "")
+    day, _, clock = started.partition(" ")
+    start_day = parse_date(day)
+    if started and start_day is None:
+        rep.err(str(path), f"lock started '{started}' does not begin with an ISO date")
+    if state != "held" or start_day is None:
+        return
+    age = "active"
+    try:
+        start = dt.datetime.combine(start_day, dt.time.fromisoformat(clock.strip()))
+    except ValueError:
+        start = None
+    if start is not None and now is not None and start <= now:
+        if now - start > dt.timedelta(hours=LOCK_STALE_HOURS):
+            age = "stale"
+    elif start_day < today:
+        age = "stale"
+    rep.note(f"[{label}] lock held ({age}): {keys.get('skill', '?')} · "
+             f"{keys.get('thread', '?')} · since {started}")
+
+
+def lint_account(folder: Path, today: dt.date, rep: Report, now: dt.datetime | None = None) -> None:
     account = folder.name
     ids: dict[str, str] = {}
     records: list = []
@@ -226,6 +265,7 @@ def lint_account(folder: Path, today: dt.date, rep: Report) -> None:
     for path in files:
         lint_file(path, account, rep, ids, records)
     expired = check_records(records, ids, today, rep)
+    lint_lock(folder / ".lock", now, today, rep, account)
 
     readme = folder / "README.md"
     budget = None
@@ -276,8 +316,12 @@ def main() -> int:
         accounts = sorted(p for p in target.iterdir()
                           if p.is_dir() and not p.name.startswith(("_", ".")))
     rep = Report()
+    # Lock age needs a clock; with a reference date other than today only the date is compared.
+    now = dt.datetime.now() if args.today == dt.date.today() else None
     for folder in accounts:
-        lint_account(folder, args.today, rep)
+        lint_account(folder, args.today, rep, now)
+    if accounts and accounts != [target]:
+        lint_lock(target.parent / "_shared" / ".lock", now, args.today, rep, "_shared")
 
     for e in rep.errors:
         print(f"ERROR   {e}")

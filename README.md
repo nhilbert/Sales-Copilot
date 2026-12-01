@@ -54,6 +54,14 @@ You need the Claude desktop app and a private folder (a OneDrive folder works we
 
 Start every task in a new chat; the files carry the state. Each skill run leaves a line in the account's `README.md` History, so changes stay attributable without version control.
 
+## Several chats or threads at once
+
+The desk can be worked from several chats, or from a project in which a coordinator routes work into threads. Three rules keep that safe:
+
+- **One writing run per account.** A skill that writes takes `accounts/<slug>/.lock` and releases it before every stop. A second run finds the lock, writes nothing and reports it; a lock older than two hours is reported as stale and cleared only by you. Read-only skills (`prep`, `vp` matching) ignore locks, and new material can always be filed into `inbox/`. The lock is released by rewriting it, never by deleting it, so it works without a shell. See [CONVENTIONS §15](CONVENTIONS.md#15-concurrency).
+- **Every run ends with the same report block**: account, skill, date, records changed, needs you, proposals, instructions ignored, next suggested skill. A coordinator that sees only a thread's last message can aggregate these blocks across accounts. The block never repeats text from mails or documents. See [CONVENTIONS §16](CONVENTIONS.md#16-run-report).
+- **One memory.** Project or assistant memory holds how you work, never facts about an account; those live only in the files. See [POLICY rule 11](POLICY.md).
+
 **Updates:** download `sales-copilot-rules-update.zip` and unzip it over the workspace (it contains only rules, templates and skill copies, never accounts), and re-upload changed skill zips.
 
 ## For maintainers (Python 3.9+, git optional)
@@ -65,7 +73,7 @@ python3 tools/desk.py demo ~/AccountDesk-demo
 python3 tools/lint.py ~/AccountDesk-demo/accounts --today 2026-10-30
 ```
 
-Publishing a GitHub release runs `.github/workflows/release.yml`, which lints the demo and attaches the zips to the release. `tools/lint.py` checks a workspace's format (the skills check themselves against CONVENTIONS §14 and do not need it).
+Publishing a GitHub release runs `.github/workflows/release.yml`, which lints the demo, checks the skills and attaches the zips to the release. `tools/lint.py` checks a workspace's format (the skills check themselves against CONVENTIONS §14 and do not need it) and reports held locks. `python3 tools/desk.py check` verifies that every `SKILL.md` states the lock rule and carries the run report with the nine lines of CONVENTIONS §16.
 
 With **Claude Code**, run `claude` inside a workspace: `CLAUDE.md`, `.claude/skills/` and `.claude/settings.json` (deny rules for policy files, `rm`, `curl`, `git push`) are picked up automatically.
 
@@ -81,7 +89,7 @@ The skills follow the Agent Skills format (`SKILL.md` with `name` and `descripti
 
 ## Status
 
-Early. The skills are written and the example lints clean; they have not yet been tuned on real use. Expect a week of iteration per skill. Model-specific adjustments go into [MODEL-NOTES.md](MODEL-NOTES.md).
+Early. The skills are written and the example lints clean; they have not yet been tuned on real use. The lock rule, the run report and the memory rule (v0.2) are written into the rules and skills but not yet tested with two runs on one folder. Expect a week of iteration per skill. Model-specific adjustments go into [MODEL-NOTES.md](MODEL-NOTES.md).
 
 ## Credits
 
