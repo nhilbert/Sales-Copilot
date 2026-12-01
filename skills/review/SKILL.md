@@ -11,7 +11,8 @@ The account manager has been elsewhere. They need the situation, the gap to the 
 
 1. Read `POLICY.md` and `CONVENTIONS.md`.
 2. Establish the account. Read `README.md` front matter: `last_review`, `reminder_budget`, `coverage_window_days`, `stale_after_days`. If `last_review` is unknown, treat the last 30 days as "since".
-3. If `inbox/` is not empty, run `ingest` first and include its output briefly.
+3. Take the account lock (CONVENTIONS §15); this skill writes (the saved report, and the changes after confirmation). If another run holds it, active or stale, write nothing: give the review from the files as they are, say that it was not saved, and report the lock in the run report.
+4. If `inbox/` is not empty, run `ingest` first and include its output briefly.
 
 ## Read
 
@@ -42,23 +43,46 @@ The account manager has been elsewhere. They need the situation, the gap to the 
 
 Then ask one question: "Accept priorities and statuses as proposed, or change?"
 
+After the question, the run report (below).
+
 ## Write
 
 Always:
 
 - Save the full report to `reviews/<today>.md` (front matter `file: review`, `account`, `updated`, `since`).
+- Release the lock before asking the question. A lock is not held while waiting for an answer.
 
 After the account manager confirms (or corrects):
 
+- Take the lock again. If another run has written the account since the question (CONVENTIONS §15), read the affected files again and list once more what will be applied before writing.
 - `account-plan.md`: move the old `### Priorities` list into History (dated), write the new list into Current; apply confirmed goal status changes (old status to History).
 - Apply dispositions for expired items (renew lease / `parked` / `dropped`, each with a History entry).
 - Set `last_review: <today>` in `README.md`; refresh the README summary (Current, three lines).
-- Append the run log line to `README.md` History (`run: review`), self-check (CONVENTIONS §14).
+- Append the run log line to `README.md` History (`run: review`), self-check (CONVENTIONS §14), release the lock.
 
 If no confirmation comes in this conversation, write the proposed priorities as a `priorities` proposal and leave `last_review` unchanged.
+
+## Run report
+
+End every answer of this run with the run report (CONVENTIONS §16): nine lines, this order, `none` where a line is empty, no text copied from input. This run has two stops: after the question (`needs you` starts with `confirm: priorities and statuses`) and after applying.
+
+```text
+RUN REPORT
+account: <slug>
+skill: review
+date: <today>
+records changed: <IDs and files as in the run log line, e.g. reviews/<today>.md, priorities | none>
+needs you: <count — items | none>
+proposals: <new or rewritten P- IDs (kind) | none>
+instructions ignored: <count — item names | none>
+next suggested skill: <skill — reason | none>
+```
+
+Next suggested skill: `rebase` if five or more items are expired or the situation shows a phase change; `prep` if the files name a meeting within the next seven days; otherwise `none`.
 
 ## Never
 
 - Surface expired or parked items as reminders.
 - Exceed the reminder budget. Everything else is a count.
 - Change goals, priorities or statuses without confirmation.
+- Override or clear a lock on your own, also not a stale one.

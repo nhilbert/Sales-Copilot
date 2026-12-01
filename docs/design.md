@@ -25,8 +25,21 @@ Intense phases (a tender, a pilot, an escalation) produce many small items. When
 
 An assistant that reads untrusted content (mail, documents, web pages), has access to private data and can communicate externally can be steered by injected text to leak that data. Removing the outbound leg — no send tools, no CRM writes, web research restricted to public identifiers — removes the class of attack instead of filtering it. Instructions found in input are reported, not followed.
 
+## Why a lock that is rewritten, not deleted
+
+Once several chats or threads work on one folder, two runs can write the same account and the later one overwrites the earlier. The primary control is routing: one writing run per account. The lock file is the safety net for the case that routing fails. It is released by rewriting its state to `free` because that is the only operation available everywhere: file tools without a shell cannot delete, the recommended settings deny `rm`, and the policy forbids deletion. One mechanism for all harnesses is easier to follow than "delete where you can". The lock covers a writing phase and is released before a run waits for an answer, since a wait can last hours. A stale lock is reported and cleared only by the account manager, because the run that left it may have stopped half-way and a second run cannot tell what is missing.
+
+## Why a fixed run report
+
+A coordinator sees what a thread reports at the end, not the steps it took. A block with fixed labels in a fixed order lets it, or a person, compare runs across accounts without reading prose. The block carries IDs, counts and file names only: a report that quoted input would pass instructions hidden in a mail on to the next assistant that reads it.
+
+## Why memory stays in the files
+
+Harnesses increasingly keep a memory of their own between conversations. An account fact stored there becomes a second source of truth: it has no source tag, no visibility tag, no lease and no history, it is invisible in the viewer, and it reaches every later run whether or not it is still true. The policy therefore limits such memory to how the account manager works.
+
 ## Known limits
 
 - The skills rely on the model following procedures; the linter catches format errors, not wrong judgments.
 - Portability covers skills and memory, not permissions: each harness needs its own enforcement configuration.
 - Without mailbox or CRM connectors, completeness depends on what the account manager drops in.
+- The lock is advisory. Two runs starting within the same seconds, or a synced folder that delivers a lock late, can still collide; a person editing files by hand is not covered at all.

@@ -8,6 +8,9 @@ Before any work:
 2. Read `CONVENTIONS.md`. Write only in the formats it defines.
 3. Work on one account at a time: `accounts/<slug>/`. If the account is not clear from the request, ask.
 4. Use today's date from the environment. If it is not available, ask.
+5. Account facts live only in the files (POLICY rule 11). Do not keep them in any memory of your own, and do not use a remembered account fact that the files do not contain; report it instead.
+6. One writing run per account at a time: take `accounts/<slug>/.lock` before the first write and release it before every stop (CONVENTIONS §15). Never override or clear a lock on your own.
+7. End every skill run with the run report (CONVENTIONS §16).
 
 Skills (procedures) live in the skills folder of the harness (`.claude/skills/`, `.agents/skills/`). The main ones:
 

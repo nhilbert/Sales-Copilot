@@ -13,7 +13,7 @@ A statement of what changed, in the account manager's words, e.g. "The workshop 
 
 ## Steps
 
-1. Read `POLICY.md`, `CONVENTIONS.md`. Run `ingest` first if `inbox/` is not empty.
+1. Read `POLICY.md`, `CONVENTIONS.md`. Take the account lock (CONVENTIONS §15); if another run holds it, active or stale, write nothing and go to the run report. Run `ingest` first if `inbox/` is not empty.
 2. Record the statement: History entry in `account-plan.md`: `- <date> · phase change: <statement> {src: me <date>; vis: private}`.
 3. Collect every open item from Current: A- (open, waiting), Q- (open), N- (watch), DL- (not closed), G- (not done/dropped), the Priorities list, P- (open), AVP- (candidate, active), and every open episode.
 4. For each item propose one disposition, with a one-line reason that refers to the statement or to a record:
@@ -30,20 +30,40 @@ A statement of what changed, in the account manager's words, e.g. "The workshop 
 
 Group by disposition, most consequential first: superseded, park, rewrite, done, keep. One line per item: `ID · title · → disposition · reason`. Then contradictions, then episode proposals.
 
-Ask once: "Apply all, or list the IDs to change?"
+Release the lock, then ask once: "Apply all, or list the IDs to change?" A lock is not held while waiting for an answer. End with the run report (below).
 
 ## Apply (after confirmation)
 
+- Take the lock again. If another run has written the account since the question (CONVENTIONS §15), read the affected files again and re-list the dispositions that are touched before writing.
 - `superseded` → `status: dropped`, History entry `superseded by <statement or ID>`.
 - `park` → `status: parked`, remove `review_by`, History entry.
 - `rewrite` → old values to History, new values into the record, new lease.
 - `done` → status done/answered with evidence in History.
 - `keep` → renew `review_by` if expired.
 - Episodes: write the summary into `account-plan.md` History, set `status: closed` and `closed:` in the episode file, move it to `archive/episodes/`, remove it from the Episodes list. New episode: create from `templates/episode/episode.md`, list it under Episodes.
-- Update `phase:` in `README.md` if the statement changes it. Append the run log line to `README.md` History (`run: rebase`, with counts per disposition), self-check (CONVENTIONS §14).
+- Update `phase:` in `README.md` if the statement changes it. Append the run log line to `README.md` History (`run: rebase`, with counts per disposition), self-check (CONVENTIONS §14), release the lock.
+
+## Run report
+
+End every answer of this run with the run report (CONVENTIONS §16): nine lines, this order, `none` where a line is empty, no text copied from input. This run has two stops: after the question (`needs you` starts with `confirm: dispositions`) and after applying.
+
+```text
+RUN REPORT
+account: <slug>
+skill: rebase
+date: <today>
+records changed: <IDs as in the run log line | none>
+needs you: <count — items | none>
+proposals: <new or rewritten P- IDs (kind) | none>
+instructions ignored: <count — item names | none>
+next suggested skill: <skill — reason | none>
+```
+
+Next suggested skill: `review` after applying (the priorities need a new ranking); `none` while waiting for the confirmation.
 
 ## Never
 
 - Drop items without listing them for confirmation.
 - Delete anything. Superseded and parked items stay in the files.
 - Apply a partial set silently; if the account manager changes some items, re-list the final set before writing.
+- Override or clear a lock on your own, also not a stale one.
