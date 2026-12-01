@@ -63,6 +63,8 @@ The desk can be worked from several chats, or from a project in which a coordina
 - **Every run ends with the same report block**: account, skill, date, records changed, needs you, proposals, instructions ignored, next suggested skill. A coordinator that sees only a thread's last message can aggregate these blocks across accounts. The block never repeats text from mails or documents. See [CONVENTIONS §16](CONVENTIONS.md#16-run-report).
 - **One memory.** Project or assistant memory holds how you work, never facts about an account; those live only in the files. See [POLICY rule 11](POLICY.md).
 
+For a Claude Project with a coordinator, every workspace contains `COORDINATOR-INSTRUCTIONS.md`: project instructions that tell the coordinator how to route (one thread per account and job), what it may start on its own, what needs your go-ahead and how to summarise the run reports. The threads work in the workspace folder on your computer, not on uploaded copies. The demo workspace adds `DEMO-SCRIPT-COORDINATOR.md`, a walk through the three fictional accounts in one conversation.
+
 **Updates:** download `sales-copilot-rules-update.zip` and unzip it over the workspace (it contains only rules, templates and skill copies, never accounts), and re-upload changed skill zips.
 
 ## For maintainers (Python 3.9+, git optional)
