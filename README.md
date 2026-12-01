@@ -18,6 +18,7 @@ The account memory is a folder of plain Markdown files. The assistant is a clerk
 | `vp` | a client challenge | ranked value propositions from your library, with proof, gaps and product-alignment flags; drafts where nothing fits |
 | `rebase` | "a lot changed: …" | every open item re-dispositioned in one batch (keep, rewrite, superseded, park, done); episodes closed |
 | `new-account` | "new account: …" | an account folder created from the templates |
+| `portfolio` | "what needs me first?", "portfolio" | across all accounts: the few items that need you first, with reasons and record IDs; per account whether an ingest, review or rebase is due; the threads or chats to start (read-only) |
 
 ## Design in five rules
 
