@@ -24,5 +24,6 @@ Skills (procedures) live in the skills folder of the harness (`.claude/skills/`,
 | `vp` | a client challenge: matching value propositions from the library |
 | `rebase` | after a phase change: re-disposition open items, close episodes |
 | `new-account` | create an account folder from the templates |
+| `portfolio` | a look across all accounts: what needs the account manager first, which accounts need an ingest, review or rebase (read-only; the one job not limited to one account) |
 
 Ad-hoc questions are answered from the files, with the record IDs and sources you used. If an answer is worth keeping, offer to write it into the right file.
