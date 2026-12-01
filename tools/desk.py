@@ -10,7 +10,7 @@ workspace, connect it in the Claude desktop app and upload the skill zips.
     python3 tools/desk.py new-account <workspace> <slug> --name "Display Name"
     python3 tools/desk.py update <workspace>                    refresh rules, skills, templates
     python3 tools/desk.py package [--out dist]                  zip each skill for upload to Claude
-    python3 tools/desk.py check                                 check every SKILL.md for lock rule and run report
+    python3 tools/desk.py check [--zips dist/skills]            check every SKILL.md: upload limits, lock rule, run report
 
 Workspaces receive copies, not links, so they work on any OS. `update`
 overwrites only rule, skill, tool and template files, never accounts/ or
@@ -36,6 +36,12 @@ WORKSPACE_FILES = ("AGENTS.md", "CLAUDE.md", "PROJECT-INSTRUCTIONS.md", "COORDIN
 # CONVENTIONS §16: the run report, literally and in this order, in every SKILL.md.
 REPORT_LINES = ("RUN REPORT", "account:", "skill:", "date:", "records changed:", "needs you:",
                 "proposals:", "instructions ignored:", "next suggested skill:")
+# What the Claude skill upload accepts in the SKILL.md front matter. Sources: the Agent Skills
+# specification (agentskills.io/specification), Anthropic's skill-creator validator, and the
+# upload error "SKILL.md description cannot contain XML tags" (v0.2.0-rc1, three skills rejected).
+FM_KEYS = {"name", "description", "license", "allowed-tools", "metadata", "compatibility"}
+NAME_MAX, DESCRIPTION_MAX, COMPATIBILITY_MAX = 64, 1024, 500
+RESERVED_WORDS = ("anthropic", "claude")
 
 
 def refuse_inside_repo(ws: Path) -> None:
@@ -154,12 +160,104 @@ def cmd_update(args: argparse.Namespace) -> None:
     print(f"Rules, skills, tools and templates refreshed in {ws}")
 
 
+def parse_front_matter(text: str) -> tuple[dict[str, str], list[str]]:
+    """Read the top-level keys of the YAML front matter with the standard library only.
+
+    Returns (values, problems). It also reports plain values that a YAML parser would read
+    differently from this one (": " or " #" inside an unquoted value), so that what is
+    checked here is what the uploader sees.
+    """
+    if not text.startswith("---\n"):
+        return {}, ["SKILL.md does not start with a '---' front matter line"]
+    end = text.find("\n---", 3)
+    if end == -1:
+        return {}, ["front matter is not closed with a '---' line"]
+    values: dict[str, str] = {}
+    problems: list[str] = []
+    key = None
+    for line in text[4:end].splitlines():
+        if not line.strip() or line.lstrip().startswith("#"):
+            continue
+        m = re.match(r"([A-Za-z0-9_-]+):(?:\s+(.*))?$", line)
+        if m and not line[0].isspace():
+            key, value = m.group(1), (m.group(2) or "").strip()
+            if key in values:
+                problems.append(f"front matter key '{key}' appears twice")
+            if value in (">", "|", ">-", "|-", ">+", "|+"):
+                value = ""  # block scalar: the indented lines below are the value
+            elif len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
+                value = value[1:-1]
+            elif value:
+                if ": " in value or value.endswith(":") or " #" in value:
+                    problems.append(f"{key}: an unquoted value must not contain ': ' or ' #' (YAML reads it differently)")
+                if value[0] in "[{&*!|>'\"%@`":
+                    problems.append(f"{key}: an unquoted value must not start with {value[0]!r}")
+            values[key] = value
+        elif line[0].isspace() and key:
+            values[key] = (values[key] + " " + line.strip()).strip()
+        else:
+            problems.append(f"front matter line not understood: {line!r}")
+    return values, problems
+
+
+def upload_problems(folder: str, text: str) -> list[str]:
+    """Limits the Claude skill upload enforces on SKILL.md (see FM_KEYS above for the sources)."""
+    fm, problems = parse_front_matter(text)
+    if not fm:
+        return problems
+    for key in sorted(set(fm) - FM_KEYS):
+        problems.append(f"front matter key '{key}' is not allowed (allowed: {', '.join(sorted(FM_KEYS))})")
+    name, desc = fm.get("name", ""), fm.get("description", "")
+    if not name:
+        problems.append("name is missing or empty")
+    else:
+        if len(name) > NAME_MAX:
+            problems.append(f"name has {len(name)} characters, the maximum is {NAME_MAX}")
+        if not re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", name):
+            problems.append(f"name '{name}' must be lowercase letters, digits and single hyphens, "
+                            "not starting or ending with a hyphen")
+        if name != folder:
+            problems.append(f"name '{name}' differs from the folder name '{folder}'")
+        for word in RESERVED_WORDS:
+            if word in name:
+                problems.append(f"name '{name}' contains the reserved word '{word}'")
+    if not desc:
+        problems.append("description is missing or empty")
+    else:
+        if len(desc) > DESCRIPTION_MAX:
+            problems.append(f"description has {len(desc)} characters, the maximum is {DESCRIPTION_MAX}")
+        if "<" in desc or ">" in desc:
+            found = ", ".join(sorted(set(re.findall(r"<[^<>]*>|[<>]", desc))))
+            problems.append(f"description contains angle brackets ({found}); the upload rejects them as XML tags")
+    if len(fm.get("compatibility", "")) > COMPATIBILITY_MAX:
+        problems.append(f"compatibility has {len(fm['compatibility'])} characters, the maximum is {COMPATIBILITY_MAX}")
+    return problems
+
+
+def zip_problems(target: Path) -> list[str]:
+    """A skill zip as it is uploaded: one folder named like the zip, exactly one SKILL.md, valid front matter."""
+    name = target.stem
+    with zipfile.ZipFile(target) as zf:
+        names = [n for n in zf.namelist() if not n.endswith("/")]
+        outside = [n for n in names if not n.startswith(f"{name}/")]
+        if outside:
+            return [f"files outside the folder '{name}/': {', '.join(outside[:3])}"]
+        skill_mds = [n for n in names if n.rsplit("/", 1)[-1] == "SKILL.md"]
+        if skill_mds != [f"{name}/SKILL.md"]:
+            return [f"expected exactly one SKILL.md at {name}/SKILL.md, found {skill_mds or 'none'}"]
+        return upload_problems(name, zf.read(f"{name}/SKILL.md").decode("utf-8"))
+
+
 def check_skills() -> list[str]:
-    """Every skill must state the lock rule (CONVENTIONS §15) and carry the run report (§16)."""
+    """Every skill must pass the upload limits, state the lock rule (CONVENTIONS §15) and carry the run report (§16)."""
     problems = []
     for skill in skills():
         text = (skill / "SKILL.md").read_text(encoding="utf-8")
         name = skill.name
+        problems += [f"{name}: {p}" for p in upload_problems(name, text)]
+        nested = [str(p.relative_to(skill)) for p in skill.rglob("SKILL.md") if p.parent != skill]
+        if nested:
+            problems.append(f"{name}: more than one SKILL.md in the skill folder ({', '.join(nested)})")
         if "CONVENTIONS §15" not in text:
             problems.append(f"{name}: no reference to the lock rule (CONVENTIONS §15)")
         if "CONVENTIONS §16" not in text:
@@ -179,9 +277,17 @@ def check_skills() -> list[str]:
 
 def cmd_check(args: argparse.Namespace) -> None:
     problems = check_skills()
+    zips: list[Path] = []
+    if args.zips:
+        folder = args.zips if args.zips.is_absolute() else REPO / args.zips
+        zips = sorted(folder.glob("*.zip"))
+        if not zips:
+            problems.append(f"no skill zips found in {folder}")
+        for z in zips:
+            problems += [f"{z.name}: {p}" for p in zip_problems(z)]
     for p in problems:
         print(f"ERROR   {p}")
-    print(f"{len(problems)} problem(s), {len(skills())} skill(s)")
+    print(f"{len(problems)} problem(s), {len(skills())} skill(s)" + (f", {len(zips)} zip(s)" if args.zips else ""))
     if problems:
         sys.exit(1)
 
@@ -207,6 +313,12 @@ def package_skills(out: Path) -> list[Path]:
         target = out / f"{skill.name}.zip"
         zip_dir(skill, target, skill.name)
         made.append(target)
+    # Never hand out a zip the Claude skill upload would reject.
+    problems = [f"{z.name}: {p}" for z in made for p in zip_problems(z)]
+    if problems:
+        for p in problems:
+            print(f"ERROR   {p}", file=sys.stderr)
+        sys.exit(f"{len(problems)} problem(s): these skill zips would be rejected on upload")
     return made
 
 
@@ -253,7 +365,8 @@ def main() -> None:
     p = sub.add_parser("update"); p.add_argument("workspace", type=Path); p.set_defaults(fn=cmd_update)
     p = sub.add_parser("package"); p.add_argument("--out", type=Path, default=Path("dist"))
     p.set_defaults(fn=cmd_package)
-    p = sub.add_parser("check"); p.set_defaults(fn=cmd_check)
+    p = sub.add_parser("check"); p.add_argument("--zips", type=Path, help="also check the skill zips in this folder")
+    p.set_defaults(fn=cmd_check)
     args = ap.parse_args()
     args.fn(args)
 

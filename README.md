@@ -76,7 +76,7 @@ python3 tools/desk.py demo ~/AccountDesk-demo
 python3 tools/lint.py ~/AccountDesk-demo/accounts --today 2026-10-30
 ```
 
-Publishing a GitHub release runs `.github/workflows/release.yml`, which lints the demo, checks the skills and attaches the zips to the release. `tools/lint.py` checks a workspace's format (the skills check themselves against CONVENTIONS §14 and do not need it) and reports held locks. `python3 tools/desk.py check` verifies that every `SKILL.md` states the lock rule and carries the run report with the nine lines of CONVENTIONS §16.
+Publishing a GitHub release runs `.github/workflows/release.yml`, which lints the demo, checks the skills and attaches the zips to the release. `tools/lint.py` checks a workspace's format (the skills check themselves against CONVENTIONS §14 and do not need it) and reports held locks. `python3 tools/desk.py check` verifies that every `SKILL.md` stays within the limits of the Claude skill upload (name format, description at most 1024 characters and without angle brackets, allowed front-matter keys), states the lock rule and carries the run report with the nine lines of CONVENTIONS §16. `package` and `release` refuse to build a skill zip that would be rejected on upload; `check --zips dist/skills` checks zips that are already built.
 
 With **Claude Code**, run `claude` inside a workspace: `CLAUDE.md`, `.claude/skills/` and `.claude/settings.json` (deny rules for policy files, `rm`, `curl`, `git push`) are picked up automatically.
 

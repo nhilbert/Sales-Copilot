@@ -1,6 +1,6 @@
 ---
 name: review
-description: Bring the account manager up to speed on one account after time away, a situation report, plan vs reality, decisions due, expired items and a ranked priority list, all since the last review. Use when they say "review <account>", "where are we with", "get me up to speed", "what happened since", "situation report", "what should I focus on".
+description: Bring the account manager up to speed on one account after time away, a situation report, plan vs reality, decisions due, expired items and a ranked priority list, all since the last review. Use when they say "review" followed by an account name, "where are we with", "get me up to speed", "what happened since", "situation report", "what should I focus on".
 ---
 
 # Review
