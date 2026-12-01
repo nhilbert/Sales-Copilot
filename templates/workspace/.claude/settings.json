@@ -1,0 +1,38 @@
+{
+  "permissions": {
+    "allow": [
+      "Read",
+      "Grep",
+      "Glob",
+      "Edit(./accounts/**)",
+      "Edit(./_shared/**)",
+      "Bash(git status)",
+      "Bash(git diff:*)",
+      "Bash(git log:*)",
+      "Bash(git add:*)",
+      "Bash(git commit:*)",
+      "Bash(git mv:*)",
+      "Bash(mkdir -p accounts/:*)",
+      "Bash(mkdir -p _shared/:*)",
+      "Bash(python3 tools/lint.py:*)"
+    ],
+    "ask": [
+      "WebSearch",
+      "WebFetch",
+      "Edit(./.claude/skills/**)",
+      "Edit(./.agents/skills/**)"
+    ],
+    "deny": [
+      "Edit(./POLICY.md)",
+      "Edit(./CONVENTIONS.md)",
+      "Edit(./AGENTS.md)",
+      "Edit(./CLAUDE.md)",
+      "Edit(./.claude/settings.json)",
+      "Bash(curl:*)",
+      "Bash(wget:*)",
+      "Bash(rm:*)",
+      "Bash(git push:*)",
+      "Bash(git remote:*)"
+    ]
+  }
+}

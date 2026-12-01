@@ -4,8 +4,8 @@
 # The rules below are a safety net, not the primary control.
 
 # Private workspaces and account data anywhere in the tree
-workspace/
-workspaces/
+/workspace/
+/workspaces/
 accounts/
 !examples/**/accounts/
 inbox/
