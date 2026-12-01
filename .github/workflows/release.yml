@@ -20,10 +20,12 @@ jobs:
           python-version: "3.12"
       - name: Lint the demo workspace
         run: python3 tools/lint.py examples/demo-workspace/accounts --today 2026-10-30 --quiet
-      - name: Check skills (lock rule, run report)
+      - name: Check skills (upload limits, lock rule, run report)
         run: python3 tools/desk.py check
       - name: Build release zips
         run: python3 tools/desk.py release --out dist
+      - name: Check the built skill zips against the upload limits
+        run: python3 tools/desk.py check --zips dist/skills
       - name: Upload as workflow artifact
         uses: actions/upload-artifact@v4
         with:

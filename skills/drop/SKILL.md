@@ -1,6 +1,6 @@
 ---
 name: drop
-description: File something for an account now and deal with it later. Use when the account manager pastes a mail, a document, a note or a thought and says "drop this into <account>", "remember this", "file this for later", or attaches a file for an account. Saves it to the account inbox and ingests it. Three-line answer.
+description: File something for an account now and deal with it later. Use when the account manager pastes a mail, a document, a note or a thought and says "drop this into" followed by an account name, "remember this", "file this for later", or attaches a file for an account. Saves it to the account inbox and ingests it. Three-line answer.
 ---
 
 # Drop

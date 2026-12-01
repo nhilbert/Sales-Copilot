@@ -1,6 +1,6 @@
 ---
 name: new-account
-description: Create a new account folder in the account workspace from the templates. Use when the account manager says "new account", "set up an account for", "add <company> as an account". Needs only file read and write.
+description: Create a new account folder in the account workspace from the templates. Use when the account manager says "new account", "set up an account for", "add this company as an account". Needs only file read and write.
 ---
 
 # New account
