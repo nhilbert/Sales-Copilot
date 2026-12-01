@@ -10,6 +10,7 @@ workspace, connect it in the Claude desktop app and upload the skill zips.
     python3 tools/desk.py new-account <workspace> <slug> --name "Display Name"
     python3 tools/desk.py update <workspace>                    refresh rules, skills, templates
     python3 tools/desk.py package [--out dist]                  zip each skill for upload to Claude
+    python3 tools/desk.py check                                 check every SKILL.md for lock rule and run report
 
 Workspaces receive copies, not links, so they work on any OS. `update`
 overwrites only rule, skill, tool and template files, never accounts/ or
@@ -32,6 +33,9 @@ REPO = Path(__file__).resolve().parent.parent
 SKILL_TARGETS = (".claude/skills", ".agents/skills")
 RULE_FILES = ("POLICY.md", "CONVENTIONS.md")
 WORKSPACE_FILES = ("AGENTS.md", "CLAUDE.md", "PROJECT-INSTRUCTIONS.md")
+# CONVENTIONS §16: the run report, literally and in this order, in every SKILL.md.
+REPORT_LINES = ("RUN REPORT", "account:", "skill:", "date:", "records changed:", "needs you:",
+                "proposals:", "instructions ignored:", "next suggested skill:")
 
 
 def refuse_inside_repo(ws: Path) -> None:
@@ -149,9 +153,43 @@ def cmd_update(args: argparse.Namespace) -> None:
     print(f"Rules, skills, tools and templates refreshed in {ws}")
 
 
+def check_skills() -> list[str]:
+    """Every skill must state the lock rule (CONVENTIONS §15) and carry the run report (§16)."""
+    problems = []
+    for skill in skills():
+        text = (skill / "SKILL.md").read_text(encoding="utf-8")
+        name = skill.name
+        if "CONVENTIONS §15" not in text:
+            problems.append(f"{name}: no reference to the lock rule (CONVENTIONS §15)")
+        if "CONVENTIONS §16" not in text:
+            problems.append(f"{name}: no reference to the run report (CONVENTIONS §16)")
+        blocks = re.findall(r"```text\n(RUN REPORT\n.*?)```", text, re.S)
+        if len(blocks) != 1:
+            problems.append(f"{name}: expected exactly one RUN REPORT block, found {len(blocks)}")
+            continue
+        lines = blocks[0].strip().splitlines()
+        labels = [ln if ln == "RUN REPORT" else ln.split(":", 1)[0] + ":" for ln in lines]
+        if tuple(labels) != REPORT_LINES:
+            problems.append(f"{name}: RUN REPORT lines differ from CONVENTIONS §16: {labels}")
+        elif lines[2] != f"skill: {name}":
+            problems.append(f"{name}: RUN REPORT names '{lines[2]}'")
+    return problems
+
+
+def cmd_check(args: argparse.Namespace) -> None:
+    problems = check_skills()
+    for p in problems:
+        print(f"ERROR   {p}")
+    print(f"{len(problems)} problem(s), {len(skills())} skill(s)")
+    if problems:
+        sys.exit(1)
+
+
 def zip_dir(src: Path, target: Path, root_name: str) -> None:
     with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as zf:
         for f in sorted(src.rglob("*")):
+            if f.name == ".lock":
+                continue  # a lock left by a test run must never ship (CONVENTIONS §15)
             if f.is_file() and ".git" not in f.relative_to(src).parts:
                 zf.write(f, Path(root_name) / f.relative_to(src))
 
@@ -214,6 +252,7 @@ def main() -> None:
     p = sub.add_parser("update"); p.add_argument("workspace", type=Path); p.set_defaults(fn=cmd_update)
     p = sub.add_parser("package"); p.add_argument("--out", type=Path, default=Path("dist"))
     p.set_defaults(fn=cmd_package)
+    p = sub.add_parser("check"); p.set_defaults(fn=cmd_check)
     args = ap.parse_args()
     args.fn(args)
 

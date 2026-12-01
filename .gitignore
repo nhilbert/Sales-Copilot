@@ -13,6 +13,9 @@ inbox/
 archive/
 !examples/**/archive/
 
+# Lock files written by skill runs (CONVENTIONS §15), also in examples/
+.lock
+
 # Mail and office exports that tend to carry real data
 *.eml
 *.msg
